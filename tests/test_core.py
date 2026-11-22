@@ -112,7 +112,7 @@ def test_unrelated_sources_are_dropped():
             "sources": ["https://en.wikipedia.org/wiki/Puyi", "https://en.wikipedia.org/wiki/Oreo",
                         "https://en.wikipedia.org/wiki/History_of_climate_change_science"]}
     kept = metadata.relevant_sources(oreo)
-    assert kept == ["https://en.wikipedia.org/wiki/Puyi", "https://en.wikipedia.org/wiki/Oreo"]
+    assert kept == ["https://en.wikipedia.org/wiki/Oreo"]  # Puyi is not named in the video text
 
 
 def test_kit_mode_prepares_full_day_at_first_slot():
@@ -167,3 +167,13 @@ def test_political_and_one_word_wiki_matches_dropped():
     assert metadata.relevant_sources(smb) == ["https://www.sba.gov/"]
     st = {"title": "Stonehenge was started centuries before the Great Pyramid", "sources": ["https://en.wikipedia.org/wiki/Stonehenge"]}
     assert metadata.relevant_sources(st) == ["https://en.wikipedia.org/wiki/Stonehenge"]
+
+
+def test_wikipedia_pages_must_match_fully():
+    ss = {"title": "Your Social Security check is actually for last month", "caption": "Social Security benefits are paid in arrears.",
+          "sources": ["https://www.ssa.gov", "https://en.wikipedia.org/wiki/Computer_security"]}
+    assert metadata.relevant_sources(ss) == ["https://www.ssa.gov"]
+    rec = {"title": "When can you safely throw away business receipts?", "sources": ["https://www.irs.gov/taxtopics/tc305", "https://en.wikipedia.org/wiki/Hi,_How_Are_You"]}
+    assert metadata.relevant_sources(rec) == ["https://www.irs.gov/taxtopics/tc305"]
+    mm = {"title": "Mansa Musa visited Cairo right as the Aztec capital was founded", "sources": ["https://en.wikipedia.org/wiki/Mansa_Musa"]}
+    assert metadata.relevant_sources(mm) == ["https://en.wikipedia.org/wiki/Mansa_Musa"]

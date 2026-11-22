@@ -80,8 +80,15 @@ def relevant_sources(meta: dict) -> list:
             continue
         # Wikipedia pages with long titles must share at least 2 words with the video
         # (stops e.g. "One Big Beautiful Bill Act" matching a "medical bill" video on one word).
-        if "wikipedia.org" in s and len(words) >= 3 and len(overlap) < 2:
-            continue
+        if "wikipedia.org" in s:
+            stem = lambda ws: {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in ws}
+            overlap = stem(words) & stem(context)
+            # A Wikipedia page must clearly be about the video: all words of a 1-2 word page
+            # name, or all but one of a longer name, must appear in the video's text.
+            # (Stops "Computer security" on a Social Security video, or a song title page.)
+            need = len(words) if len(words) <= 2 else len(words) - 1
+            if not words or len(overlap) < need:
+                continue
         keep.append(s)
     return keep
 
