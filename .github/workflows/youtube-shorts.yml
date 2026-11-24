@@ -25,6 +25,10 @@ on:
         description: "Only check which channel each token belongs to (no uploads)"
         type: boolean
         default: false
+      chain:
+        description: "Internal: keep-alive run that waits for the next slots, then starts the next one"
+        type: boolean
+        default: false
       dry_run:
         description: "Only print metadata (no upload, no Sheet write)"
         type: boolean
@@ -36,6 +40,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write  # lets a run start the next keep-alive run (GitHub skips most scheduled runs)
 
 jobs:
   run:
@@ -70,6 +75,8 @@ jobs:
           IN_IGNORE: ${{ inputs.ignore_schedule }}
           IN_DRY: ${{ inputs.dry_run }}
           IN_CHECK: ${{ inputs.check_channels }}
+          IN_CHAIN: ${{ inputs.chain }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           START=$(date +%s)
           if [ "$IN_CHECK" = "true" ]; then python -m crossposter.run_youtube --check-channels; exit 0; fi
@@ -79,7 +86,7 @@ jobs:
           python -m crossposter.run_youtube "$@"
           # GitHub often skips scheduled runs. A scheduled run that starts up to 5 h before a
           # slot waits for it here (up to 10 slots, within the job time limit), so the evening uploads still happen.
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "$IN_CHAIN" = "true" ]; then
             for i in 1 2 3 4 5 6 7 8 9 10; do
               left=$(( $(date +%s) - START ))
               wait=$(python -m crossposter.run_youtube --seconds-to-next-slot)
@@ -87,6 +94,15 @@ jobs:
               echo "Waiting $((wait / 60)) min for the next slot"; sleep $(( wait + 90 ))
               python -m crossposter.run_youtube "$@"
             done
+            # Keep-alive: idle until close to the time limit (or the next slot), then start the
+            # next run, so a run is always waiting even when GitHub skips the cron.
+            left=$(( $(date +%s) - START ))
+            wait=$(python -m crossposter.run_youtube --seconds-to-next-slot)
+            idle=$(( 19800 - left - 300 ))
+            if [ "$wait" -gt 0 ] && [ "$wait" -lt "$idle" ]; then idle=$(( wait - 120 )); fi
+            if [ "$idle" -gt 0 ]; then echo "Idling $((idle / 60)) min before handing over"; sleep "$idle"; fi
+            gh workflow run youtube-shorts.yml -R "${{ github.repository }}" --ref main \
+              -f mode=public -f channel=all -f limit=1 -f ignore_schedule=false -f chain=true || echo "hand-over failed (cron will retry)"
           fi
 
   tests:
