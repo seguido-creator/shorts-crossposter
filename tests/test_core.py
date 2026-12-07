@@ -177,3 +177,19 @@ def test_wikipedia_pages_must_match_fully():
     assert metadata.relevant_sources(rec) == ["https://www.irs.gov/taxtopics/tc305"]
     mm = {"title": "Mansa Musa visited Cairo right as the Aztec capital was founded", "sources": ["https://en.wikipedia.org/wiki/Mansa_Musa"]}
     assert metadata.relevant_sources(mm) == ["https://en.wikipedia.org/wiki/Mansa_Musa"]
+
+
+def test_bronze_age_alone_is_not_a_repeat():
+    from crossposter.originality import too_similar
+    rows = [{"status": "UPLOADED", "title": "Humans shaped metal thousands of years before the Bronze Age",
+             "topic": "Copper metalworking before Bronze Age"}]
+    meta = {"title": "A Wind Farm Dig Just Found a Bronze Age Mystery", "topic": "Thuringia Wind Farm Bronze Age Graves"}
+    assert too_similar(meta, rows, check_names=True)[0] is False
+
+
+def test_same_landmarks_still_a_repeat():
+    from crossposter.originality import too_similar
+    rows = [{"status": "UPLOADED", "title": "Angkor Wat and Notre-Dame were built only decades apart",
+             "topic": "Angkor Wat and Notre-Dame Overlap"}]
+    meta = {"title": "Angkor Wat Was Built Before Notre-Dame Cathedral Even Began", "topic": "Angkor Wat Older Than Notre-Dame"}
+    assert too_similar(meta, rows, check_names=True)[0] is True

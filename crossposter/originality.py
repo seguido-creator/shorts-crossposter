@@ -45,7 +45,11 @@ def jaccard(a: str, b: str) -> float:
 
 GENERIC_NAMES = {"great", "empire", "ancient", "first", "older", "history", "world", "king", "queen",
                  "city", "year", "years", "century", "same", "time", "exact", "america", "europe", "the",
-                 "what", "why", "how", "when", "which", "this", "that", "your", "you", "did", "were", "was"}
+                 "what", "why", "how", "when", "which", "this", "that", "your", "you", "did", "were", "was",
+                 # period / era words: "Bronze Age" on two different finds is not a repeat
+                 "age", "ages", "bronze", "iron", "stone", "ice", "dark", "middle", "new", "old", "era",
+                 "period", "dynasty", "kingdom", "archaeologists", "scientists", "just", "found", "discovered",
+                 "before", "after", "still", "alive", "built", "even", "began", "mystery", "secret"}
 
 
 def _names(text: str) -> set:
