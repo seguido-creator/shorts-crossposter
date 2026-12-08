@@ -193,3 +193,15 @@ def test_same_landmarks_still_a_repeat():
              "topic": "Angkor Wat and Notre-Dame Overlap"}]
     meta = {"title": "Angkor Wat Was Built Before Notre-Dame Cathedral Even Began", "topic": "Angkor Wat Older Than Notre-Dame"}
     assert too_similar(meta, rows, check_names=True)[0] is True
+
+
+def test_wikipedia_film_and_initials_pages_dropped():
+    from crossposter.metadata import relevant_sources
+    meta = {"title": "Did Pearl Harbor happen on December 7 or December 8?", "topic": "Pearl Harbor 85 Years",
+            "caption": "Pearl Harbor attack 1941", "sources": [
+                "https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor", "https://en.wikipedia.org/wiki/Pearl_Harbor_(film)"]}
+    assert relevant_sources(meta) == ["https://en.wikipedia.org/wiki/Attack_on_Pearl_Harbor"]
+    meta2 = {"title": "The Holy Roman Empire fell the year Lewis and Clark returned", "topic": "Holy Roman Empire and Lewis Clark",
+             "caption": "", "sources": ["https://en.wikipedia.org/wiki/C._S._Lewis",
+                                         "https://en.wikipedia.org/wiki/Dissolution_of_the_Holy_Roman_Empire"]}
+    assert relevant_sources(meta2) == ["https://en.wikipedia.org/wiki/Dissolution_of_the_Holy_Roman_Empire"]

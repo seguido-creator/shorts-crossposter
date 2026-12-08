@@ -81,6 +81,19 @@ def relevant_sources(meta: dict) -> list:
         # Wikipedia pages with long titles must share at least 2 words with the video
         # (stops e.g. "One Big Beautiful Bill Act" matching a "medical bill" video on one word).
         if "wikipedia.org" in s:
+            title = re.sub(r"^.*/wiki/", "", s).split("#")[0]
+            title = requests.utils.unquote(title).replace("_", " ")
+            ctx_text = " " + re.sub(r"[^a-z0-9]+", " ", " ".join(
+                str(meta.get(k, "")) for k in ("title", "topic", "hook", "caption", "series")).lower()) + " "
+            # "Pearl Harbor (film)": the bracketed kind (film, song, novel...) must fit the video too.
+            paren = re.findall(r"\(([^)]*)\)", title)
+            if paren and not all(w in context for w in _words(" ".join(paren))):
+                continue
+            base = re.sub(r"\([^)]*\)", "", title)
+            # Person pages with initials ("C. S. Lewis") must be named in full, not just by surname.
+            if re.search(r"(^|\s)[A-Za-z]\.?(\s|$)", base):
+                if " " + re.sub(r"[^a-z0-9]+", " ", base.lower()).strip() + " " not in ctx_text:
+                    continue
             stem = lambda ws: {w[:-1] if w.endswith("s") and len(w) > 3 else w for w in ws}
             overlap = stem(words) & stem(context)
             # A Wikipedia page must clearly be about the video: all words of a 1-2 word page
